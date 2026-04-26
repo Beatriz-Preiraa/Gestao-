@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>🏡Nosso Lar - Bia & Chai</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg-body: #f1f5f9; --text-main: #1e293b; --text-muted: #64748b; 
+            --card-bg: #ffffff; --card-border: #e2e8f0; --input-bg: #ffffff;
+            --filter-btn-bg: #ffffff; --filter-btn-text: #64748b;
+        }
+        .dark-mode { 
+            --bg-body: #0f172a; --text-main: #f8fafc; --text-muted: #94a3b8; 
+            --card-bg: #1e293b; --card-border: #334155; --input-bg: #1e293b;
+            --filter-btn-bg: #1e293b; --filter-btn-text: #94a3b8;
+        }
+        body { background-color: var(--bg-body); color: var(--text-main); font-family: 'Inter', sans-serif; transition: 0.3s; min-width: 1200px; }
+        .sidebar { width: 260px; min-width: 260px; background: linear-gradient(180deg, #5E17EB 0%, #3b07a8 100%); color: white; height: 100vh; position: sticky; top: 0; }
+        .sidebar-item { padding: 16px 24px; cursor: pointer; display: flex; align-items: center; font-weight: 600; color: rgba(255, 255, 255, 0.7); transition: 0.2s; }
+        .active-nav { background: rgba(0,0,0,0.3); border-left: 5px solid #A855F7; color: white !important; }
+        
+        /* CARD BASE */
+        .card { background-color: var(--card-bg) !important; border: 1px solid var(--card-border) !important; border-radius: 16px; padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        
+        /* BORDAS LATERAIS */
+        .border-l-res { border-left-width: 8px !important; }
+        .card-renda { border-left-color: #22c55e !important; } /* Verde */
+        .card-gastos { border-left-color: #ef4444 !important; } /* Vermelho */
+        .card-saldo { border-left-color: #64748b !important; } /* Cinza Azulado */
+        .card-bia { border-left-color: #5E17EB !important; } /* Roxo */
+        .card-chai { border-left-color: #db2777 !important; } /* Rosa */
+        .card-juntas { border-left-color: #0ea5e9 !important; } /* Azul */
+
+        .input-field { border: 2px solid var(--card-border); background-color: var(--input-bg) !important; color: var(--text-main) !important; padding: 12px; border-radius: 10px; width: 100%; outline: none; }
+        .btn-user { padding: 12px; border: 2px solid var(--card-border); border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: bold; text-align: center; color: var(--text-main); transition: 0.2s; }
+        .u-bia { background: #5E17EB !important; color: white !important; border-color: #5E17EB !important; }
+        .u-chai { background: #db2777 !important; color: white !important; border-color: #db2777 !important; }
+        .u-juntas { background: #0ea5e9 !important; color: white !important; border-color: #0ea5e9 !important; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        table { width: 100%; border-collapse: collapse; }
+        tr { border-bottom: 1px solid var(--card-border); }
+        th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; padding: 12px; text-align: left; }
+        td { padding: 14px 12px; color: var(--text-main); }
+        .filter-group { background: var(--card-bg); border: 1px solid var(--card-border); padding: 8px; border-radius: 12px; display: flex; gap: 8px; }
+        .filter-btn { padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; transition: 0.2s; background: var(--filter-btn-bg); color: var(--filter-btn-text); border: 1px solid var(--card-border); }
+        .filter-btn.active { background: #5E17EB; color: white; border-color: #5E17EB; }
+    </style>
+</head>
+<body class="flex">
+
+    <aside class="sidebar flex flex-col">
+        <div class="p-8 text-center border-b border-white/10">
+            <h1 class="text-2xl font-black">🏡Nosso Lar</h1>
+            <p class="text-[10px] opacity-50 tracking-widest uppercase">Bia & Chai</p>
+        </div>
+        <nav class="flex-grow py-4">
+            <div onclick="showTab('resumo')" class="sidebar-item active-nav" id="nav_resumo"><i class="fas fa-wallet w-8"></i> Resumo</div>
+            <div onclick="showTab('graficos')" class="sidebar-item" id="nav_graficos"><i class="fas fa-chart-pie w-8"></i> Gráficos</div>
+            <div onclick="showTab('novo_lancamento')" class="sidebar-item" id="nav_novo_lancamento"><i class="fas fa-plus-circle w-8"></i> Lançar</div>
+            <div onclick="showTab('extrato')" class="sidebar-item" id="nav_extrato"><i class="fas fa-list w-8"></i> Extrato</div>
+        </nav>
+        <button onclick="toggleTheme()" class="m-6 p-3 bg-white/10 rounded-lg text-xs font-bold hover:bg-white/20 transition"><i class="fas fa-adjust mr-2"></i> Tema</button>
+    </aside>
+
+    <main class="flex-1 p-10 overflow-y-auto">
+        
+        <div id="resumo" class="tab-content active">
+            <h2 class="text-3xl font-black mb-8">Dashboard</h2>
+            <div class="card mb-6 flex flex-wrap gap-4 items-end bg-transparent">
+                <div class="flex-1 min-w-[150px]"><label class="text-[10px] font-bold uppercase opacity-50 block mb-1">Início:</label><input type="date" id="filtro_inicio_res" class="input-field py-2"></div>
+                <div class="flex-1 min-w-[150px]"><label class="text-[10px] font-bold uppercase opacity-50 block mb-1">Fim:</label><input type="date" id="filtro_fim_res" class="input-field py-2"></div>
+                <button onclick="atualizar('res')" class="bg-[#5E17EB] text-white px-8 py-3 rounded-xl font-bold hover:opacity-90 shadow-lg transition">Filtrar</button>
+                <button onclick="limparFiltro('res')" class="text-xs font-bold opacity-40 hover:opacity-100 p-3">Limpar</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-6 mb-8">
+                <div class="card border-l-res card-renda"><p class="text-xs font-bold uppercase opacity-50">Renda Total</p><p id="dash_renda" class="text-3xl font-black text-green-500">R$ 0,00</p></div>
+                <div class="card border-l-res card-gastos"><p class="text-xs font-bold uppercase opacity-50">Gasto Total</p><p id="dash_gastos" class="text-3xl font-black text-red-500">R$ 0,00</p></div>
+                <div class="card border-l-res card-saldo"><p class="text-xs font-bold uppercase opacity-50">Saldo Restante</p><p id="dash_saldo" class="text-4xl font-black">R$ 0,00</p></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-6">
+                <div class="card border-l-res card-bia"><p class="text-[10px] font-bold uppercase opacity-50">Gasto Real Bia (Solo + 50% Juntas)</p><p id="dash_bia" class="text-2xl font-bold text-[#5E17EB]">R$ 0,00</p></div>
+                <div class="card border-l-res card-chai"><p class="text-[10px] font-bold uppercase opacity-50">Gasto Real Chai (Solo + 50% Juntas)</p><p id="dash_chai" class="text-2xl font-bold text-[#db2777]">R$ 0,00</p></div>
+                <div class="card border-l-res card-juntas"><p class="text-[10px] font-bold uppercase opacity-50">Total em Juntas</p><p id="dash_juntas" class="text-2xl font-bold text-[#0ea5e9]">R$ 0,00</p></div>
+            </div>
+            <div id="dash_acerto" class="mt-8 text-center font-bold text-purple-600 card border-purple-100 italic">Calculando...</div>
+        </div>
+
+        <div id="graficos" class="tab-content">
+            <h2 class="text-3xl font-black mb-8">Análise Visual</h2>
+            <div class="card mb-6 flex flex-wrap gap-4 items-end bg-transparent">
+                <div class="flex-1 min-w-[150px]"><label class="text-[10px] font-bold uppercase opacity-50 block mb-1">Início:</label><input type="date" id="filtro_inicio_gra" class="input-field py-2"></div>
+                <div class="flex-1 min-w-[150px]"><label class="text-[10px] font-bold uppercase opacity-50 block mb-1">Fim:</label><input type="date" id="filtro_fim_gra" class="input-field py-2"></div>
+                <button onclick="atualizar('gra')" class="bg-[#5E17EB] text-white px-8 py-3 rounded-xl font-bold shadow-lg">Gerar Gráficos</button>
+            </div>
+            <div class="grid grid-cols-2 gap-8 mb-8">
+                <div class="card text-center"><h4 class="font-bold mb-4 opacity-70">Esforço Total Bia vs Chai</h4><div class="h-[300px]"><canvas id="chartDivisao"></canvas></div></div>
+                <div class="card text-center"><h4 class="font-bold mb-4 opacity-70">Ranking por Categoria</h4><div class="h-[300px]"><canvas id="chartCategorias"></canvas></div></div>
+            </div>
+        </div>
+
+        <div id="novo_lancamento" class="tab-content">
+            <h2 class="text-3xl font-black mb-8">Novo Lançamento</h2>
+            <div class="card max-w-2xl mx-auto shadow-2xl">
+                <div class="flex gap-2 mb-6">
+                    <button id="tab_gasto" onclick="setTipo('Gasto')" class="flex-1 p-3 rounded-lg font-bold bg-red-500 text-white shadow-lg transition">🛒 DESPESA</button>
+                    <button id="tab_renda" onclick="setTipo('Receita')" class="flex-1 p-3 rounded-lg font-bold bg-slate-200 text-slate-600 transition">💰 RENDA</button>
+                </div>
+                <div id="quem_pagou_div" class="grid grid-cols-3 gap-2 mb-4">
+                    <div id="u_bia" onclick="setResp('Bia')" class="btn-user u-bia">BIA</div>
+                    <div id="u_chai" onclick="setResp('Chai')" class="btn-user">CHAI</div>
+                    <div id="u_juntas" onclick="setResp('Juntas')" class="btn-user">JUNTAS</div>
+                </div>
+                <div class="space-y-4 text-left">
+                    <div><label class="text-xs font-bold uppercase opacity-50 ml-1">Data</label><input type="date" id="data_manual" class="input-field"></div>
+                    <div><label class="text-xs font-bold uppercase opacity-50 ml-1">Descrição</label><input type="text" id="desc" placeholder="Ex: Mercado, PIX..." class="input-field"></div>
+                    <div><label class="text-xs font-bold uppercase opacity-50 ml-1">Valor R$</label><input type="number" id="valor" placeholder="0.00" class="input-field text-xl font-bold"></div>
+                    <div><label class="text-xs font-bold uppercase opacity-50 ml-1">Categoria</label><select id="cat" class="input-field"></select></div>
+                    <button onclick="salvar()" class="w-full p-4 bg-[#5E17EB] text-white rounded-xl font-black hover:scale-[1.01] transition shadow-xl mt-4">CONFIRMAR</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="extrato" class="tab-content">
+            <h2 class="text-3xl font-black mb-8 text-main">Histórico</h2>
+            <div class="flex flex-wrap justify-between items-end mb-6 gap-4">
+                <div class="flex flex-wrap gap-4 items-end flex-grow">
+                    <div class="flex-1 min-w-[120px]"><label class="text-[10px] font-bold uppercase opacity-50 block mb-1">Início:</label><input type="date" id="filtro_inicio_ext" class="input-field py-2"></div>
+                    <div class="flex-1 min-w-[120px]"><label class="text-[10px] font-bold uppercase opacity-50 block mb-1">Fim:</label><input type="date" id="filtro_fim_ext" class="input-field py-2"></div>
+                    <button onclick="atualizar('ext')" class="bg-[#5E17EB] text-white px-6 py-2 rounded-xl font-bold hover:opacity-90 shadow-lg transition">Filtrar</button>
+                </div>
+                <div class="filter-group">
+                    <button id="filter_all" onclick="setFiltroTipo('Todos')" class="filter-btn active">Todos</button>
+                    <button id="filter_in" onclick="setFiltroTipo('Receita')" class="filter-btn">Entradas</button>
+                    <button id="filter_out" onclick="setFiltroTipo('Gasto')" class="filter-btn">Saídas</button>
+                </div>
+            </div>
+            <div class="card p-0 overflow-hidden text-sm"><table><thead><tr><th class="p-4">Data</th><th>Desc</th><th>Quem</th><th class="text-right">Valor</th><th></th></tr></thead><tbody id="lista"></tbody></table></div>
+        </div>
+    </main>
+
+    <script>
+        Chart.register(ChartDataLabels);
+        let resp = "Bia", tipo = "Gasto", chart1 = null, chart2 = null, filtroTipoAtual = "Todos";
+        const API = "http://localhost:5000/api/transacoes";
+        const CATS_GASTO = ["Educação", "Ifood", "Uber", "Alimentação", "Casa", "Lazer", "Outros"];
+        const CATS_RENDA = ["Salário", "Renda Extra"];
+
+        document.getElementById('data_manual').valueAsDate = new Date();
+
+        function preencherCategorias(lista) {
+            const select = document.getElementById('cat');
+            select.innerHTML = lista.map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        function setResp(r) { 
+            resp = r; 
+            document.querySelectorAll('.btn-user').forEach(b => b.classList.remove('u-bia','u-chai','u-juntas')); 
+            document.getElementById('u_'+r.toLowerCase()).classList.add('u-'+r.toLowerCase()); 
+        }
+        
+        function setTipo(t) { 
+            tipo = t; 
+            const isGasto = t === 'Gasto';
+            document.getElementById('tab_gasto').className = isGasto ? 'flex-1 p-3 rounded-lg font-bold bg-red-500 text-white shadow-lg' : 'flex-1 p-3 rounded-lg font-bold bg-slate-200 text-slate-600'; 
+            document.getElementById('tab_renda').className = !isGasto ? 'flex-1 p-3 rounded-lg font-bold bg-green-500 text-white shadow-lg' : 'flex-1 p-3 rounded-lg font-bold bg-slate-200 text-slate-600'; 
+            document.getElementById('quem_pagou_div').style.display = !isGasto ? 'none' : 'grid'; 
+            preencherCategorias(isGasto ? CATS_GASTO : CATS_RENDA);
+        }
+
+        function setFiltroTipo(t) {
+            filtroTipoAtual = t;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            if(t === 'Todos') document.getElementById('filter_all').classList.add('active');
+            else if(t === 'Receita') document.getElementById('filter_in').classList.add('active');
+            else document.getElementById('filter_out').classList.add('active');
+            atualizar('ext');
+        }
+
+        async function atualizar(origem = 'res') {
+            const inicio = document.getElementById(`filtro_inicio_${origem}`)?.value || "";
+            const fim = document.getElementById(`filtro_fim_${origem}`)?.value || "";
+            let url = API + (inicio && fim ? `?inicio=${inicio}&fim=${fim}` : "");
+            const res = await fetch(url); const dadosRaw = await res.json();
+            
+            let dados = (origem === 'ext' && filtroTipoAtual !== 'Todos') ? dadosRaw.filter(t => t.tipo === filtroTipoAtual) : dadosRaw;
+
+            document.getElementById('lista').innerHTML = dados.map(t => {
+                const v = parseFloat(t.valor);
+                const dt = t.data.split('-').reverse().join('/');
+                return `<tr><td class="p-4 text-xs opacity-50">${dt}</td><td class="font-bold">${t.descricao}<br><small class="opacity-50 uppercase">${t.categoria}</small></td><td>${t.tipo === 'Receita' ? 'CASAL' : t.responsavel.toUpperCase()}</td><td class="text-right font-black ${t.tipo==='Gasto'?'text-red-500':'text-green-500'}">R$ ${v.toFixed(2)}</td><td><i onclick="excluir(${t.id})" class="fas fa-trash cursor-pointer opacity-20 text-red-500"></i></td></tr>`;
+            }).join('');
+
+            let rTotal = 0, gTotal = 0, soBia = 0, soChai = 0, juntasPuro = 0;
+            let catsGra = {};
+            dadosRaw.forEach(t => {
+                const v = parseFloat(t.valor);
+                if(t.tipo === 'Gasto') {
+                    gTotal += v;
+                    if(t.responsavel === 'Bia') soBia += v;
+                    else if(t.responsavel === 'Chai') soChai += v;
+                    else juntasPuro += v;
+                    catsGra[t.categoria] = (catsGra[t.categoria] || 0) + v;
+                } else rTotal += v;
+            });
+
+            const esforcoBia = soBia + (juntasPuro / 2);
+            const esforcoChai = soChai + (juntasPuro / 2);
+
+            document.getElementById('dash_renda').innerText = `R$ ${rTotal.toFixed(2)}`;
+            document.getElementById('dash_gastos').innerText = `R$ ${gTotal.toFixed(2)}`;
+            document.getElementById('dash_saldo').innerText = `R$ ${(rTotal-gTotal).toFixed(2)}`;
+            document.getElementById('dash_bia').innerText = `R$ ${esforcoBia.toFixed(2)}`;
+            document.getElementById('dash_chai').innerText = `R$ ${esforcoChai.toFixed(2)}`;
+            document.getElementById('dash_juntas').innerText = `R$ ${juntasPuro.toFixed(2)}`;
+            
+            document.getElementById('dash_acerto').innerText = juntasPuro > 0 
+                ? `Divisão de contas juntas: R$ ${(juntasPuro/2).toFixed(2)} para cada uma.`
+                : "Sem contas conjuntas no período.";
+
+            if(origem === 'gra') renderCharts(esforcoBia, esforcoChai, catsGra);
+        }
+
+        function renderCharts(bia, chai, cats) {
+            if(chart1) chart1.destroy(); if(chart2) chart2.destroy();
+            const isDark = document.body.classList.contains('dark-mode');
+            const textColor = isDark ? '#f8fafc' : '#1e293b';
+            
+            chart1 = new Chart(document.getElementById('chartDivisao'), { 
+                type: 'doughnut', 
+                data: { labels: ['Gasto Bia', 'Gasto Chai'], datasets: [{ data: [bia, chai], backgroundColor: ['#5E17EB', '#db2777'] }] }, 
+                options: { maintainAspectRatio: false, plugins: { legend: { labels: { color: textColor } }, datalabels: { color: '#fff', font: { weight: 'bold' }, formatter: v => 'R$ ' + v.toFixed(2) } } } 
+            });
+
+            const sortedCats = Object.entries(cats).sort((a,b) => b[1] - a[1]);
+            chart2 = new Chart(document.getElementById('chartCategorias'), { 
+                type: 'bar', 
+                data: { labels: sortedCats.map(c => c[0]), datasets: [{ label: 'R$', data: sortedCats.map(c => c[1]), backgroundColor: '#5E17EB' }] }, 
+                options: { indexAxis: 'y', maintainAspectRatio: false, scales: { x: { ticks: { color: textColor } }, y: { ticks: { color: textColor } } }, plugins: { legend: { display: false }, datalabels: { color: textColor, anchor: 'end', align: 'right', font: { weight: 'bold' }, formatter: v => 'R$ ' + v.toFixed(2) } } } 
+            });
+        }
+
+        async function salvar() {
+            const v = document.getElementById('valor').value; const d = document.getElementById('desc').value; const dt = document.getElementById('data_manual').value;
+            if(!v || !d || !dt) return alert("Preencha tudo!");
+            await fetch(API, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ responsavel: tipo==='Receita'?'Casal':resp, descricao: d, valor: parseFloat(v), categoria: document.getElementById('cat').value, tipo: tipo, data_manual: dt }) });
+            document.getElementById('valor').value = ''; document.getElementById('desc').value = ''; 
+            showTab('resumo');
+        }
+
+        async function excluir(id) { if(confirm("Apagar?")) { await fetch(`${API}/${id}`, {method:'DELETE'}); atualizar('res'); } }
+        function showTab(id) { document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active')); document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active-nav')); document.getElementById(id).classList.add('active'); document.getElementById('nav_'+id).classList.add('active-nav'); atualizar(id==='extrato'?'ext':id==='graficos'?'gra':'res'); }
+        function limparFiltro(o) { document.getElementById(`filtro_inicio_${o}`).value = ''; document.getElementById(`filtro_fim_${o}`).value = ''; atualizar(o); }
+        function toggleTheme() { document.body.classList.toggle('dark-mode'); if(document.getElementById('graficos').classList.contains('active')) atualizar('gra'); }
+        
+        window.onload = () => { setTipo('Gasto'); atualizar('res'); };
+    </script>
+</body>
+</html>
